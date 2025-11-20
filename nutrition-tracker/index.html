@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriTrack - Kalkulator Kalori & Nutrisi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.18.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.0.4"></script>
+    <link rel="stylesheet" href="style.css"> 
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-apple-alt"></i> NutriTrack</h1>
+            <p>Kelola kesehatan Anda dengan melacak nutrisi makanan</p>
+        </header>
+
+        <div class="app-container">
+            <!-- Kalkulator Kalori Harian -->
+            <section class="calculator-section">
+                <h2><i class="fas fa-calculator"></i> Kalkulator Kebutuhan Kalori Harian</h2>
+                <div class="calculator-form">
+                    <div class="input-group">
+                        <label for="age">Usia (tahun)</label>
+                        <input type="number" id="age" min="1" max="120" value="25">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="gender">Jenis Kelamin</label>
+                        <div class="radio-group">
+                            <input type="radio" id="male" name="gender" value="male" checked>
+                            <label for="male">Pria</label>
+                            <input type="radio" id="female" name="gender" value="female">
+                            <label for="female">Wanita</label>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="weight">Berat Badan (kg)</label>
+                        <input type="number" id="weight" min="1" max="300" value="70">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="height">Tinggi Badan (cm)</label>
+                        <input type="number" id="height" min="50" max="250" value="170">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="activity">Tingkat Aktivitas</label>
+                        <select id="activity">
+                            <option value="1.2">Sedentary (Sedikit atau tanpa olahraga)</option>
+                            <option value="1.375">Ringan (Olahraga ringan 1-3 hari/minggu)</option>
+                            <option value="1.55" selected>Moderat (Olahraga sedang 3-5 hari/minggu)</option>
+                            <option value="1.725">Aktif (Olahraga berat 6-7 hari/minggu)</option>
+                            <option value="1.9">Sangat Aktif (Olahraga sangat berat & pekerjaan fisik)</option>
+                        </select>
+                    </div>
+                    
+                    <button id="calculate-btn" class="btn-primary">
+                        <i class="fas fa-calculator"></i> Hitung Kebutuhan Kalori
+                    </button>
+                </div>
+                
+                <div id="result" class="result-container">
+                    <h3>Hasil Perhitungan</h3>
+                    <div class="result-grid">
+                        <div class="result-item">
+                            <span class="result-label">BMR (Basal Metabolic Rate)</span>
+                            <span class="result-value" id="bmr-result">1662</span>
+                            <span class="result-unit">kalori/hari</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Kebutuhan Kalori Harian</span>
+                            <span class="result-value" id="calorie-result">2576</span>
+                            <span class="result-unit">kalori/hari</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Analisis Foto Makanan -->
+            <section class="photo-analysis-section">
+                <h2><i class="fas fa-camera"></i> Analisis Nutrisi dari Foto Makanan</h2>
+                
+                <div class="ai-info">
+                    <div class="info-box">
+                        <i class="fas fa-robot"></i>
+                        <div>
+                            <strong>AI Food Recognition</strong>
+                            <p>Unggah foto makanan untuk dikenali secara otomatis oleh AI</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab untuk memilih antara upload dan kamera -->
+                <div class="analysis-tabs">
+                    <button class="tab-btn active" data-tab="upload">
+                        <i class="fas fa-upload"></i> Upload Foto
+                    </button>
+                    <button class="tab-btn" data-tab="camera">
+                        <i class="fas fa-camera"></i> Kamera
+                    </button>
+                    <button class="tab-btn" data-tab="search">
+                        <i class="fas fa-search"></i> Pencarian Makanan
+                    </button>
+                </div>  
+                
+                <div class="upload-container" id="upload-container">
+                    <div class="upload-area" id="upload-area">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p>Klik atau seret foto makanan ke sini</p>
+                        <input type="file" id="food-image" accept="image/*" hidden>
+                    </div>
+                    
+                    <div class="image-preview hidden" id="image-preview">
+                        <img id="preview-img" src="" alt="Preview">
+                        <div class="preview-actions">
+                            <button id="remove-image" class="btn-secondary">
+                                <i class="fas fa-times"></i> Hapus Foto
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kamera container -->
+                <div class="camera-container hidden" id="camera-container">
+                    <div class="camera-view">
+                        <video id="camera-video" autoplay playsinline></video>
+                        <canvas id="detection-canvas"></canvas>
+                    </div>
+                    <div class="camera-controls">
+                        <button id="start-camera-btn" class="btn-primary">
+                            <i class="fas fa-camera"></i> Aktifkan Kamera
+                        </button>
+                        <button id="capture-btn" class="btn-primary hidden">
+                            <i class="fas fa-camera-retro"></i> Ambil Gambar
+                        </button>
+                        <button id="stop-camera-btn" class="btn-secondary hidden">
+                            <i class="fas fa-stop"></i> Hentikan Kamera
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Search container -->
+                <div class="search-container hidden" id="search-container">
+                    <div class="search-box">
+                        <input type="text" id="food-search" placeholder="Cari makanan...">
+                        <button id="search-btn" class="btn-primary">
+                            <i class="fas fa-search"></i> Cari
+                        </button>
+                    </div>
+                    
+                    <div class="search-filters">
+                        <div class="filter-group">
+                            <label for="category-filter">Kategori:</label>
+                            <select id="category-filter">
+                                <option value="all">Semua Kategori</option>
+                                <option value="buah">Buah-buahan</option>
+                                <option value="sayuran">Sayuran</option>
+                                <option value="protein">Protein Hewani</option>
+                                <option value="protein-nabati">Protein Nabati</option>
+                                <option value="karbohidrat">Karbohidrat</option>
+                                <option value="susu">Susu & Produk Susu</option>
+                                <option value="cepat-saji">Makanan Cepat Saji</option>
+                                <option value="indonesia">Makanan Indonesia</option>
+                                <option value="minuman">Minuman</option>
+                                <option value="camilan">Camilan & Penutup</option>
+                                <option value="bumbu">Bumbu & Rempah</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="search-results" id="search-results">
+                        <div class="empty-message">
+                            <i class="fas fa-search"></i>
+                            <p>Masukkan nama makanan untuk mencari nutrisinya</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="model-status" id="model-status">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <span>Memuat model AI...</span>
+                </div>
+                
+                <button id="analyze-btn" class="btn-primary hidden">
+                    <i class="fas fa-search"></i> Analisis dengan AI
+                </button>
+                
+                <div id="detection-result" class="detection-result hidden">
+                    <h3>Hasil Deteksi Makanan</h3>
+                    <div class="food-items-list" id="food-items-list">
+                        <!-- Daftar makanan yang terdeteksi akan muncul di sini -->
+                    </div>
+                </div>
+                
+                <div id="nutrition-result" class="nutrition-result hidden">
+                    <h3>Hasil Analisis Nutrisi</h3>
+                    <div class="selected-food" id="selected-food-name"></div>
+                    <div class="nutrition-grid">
+                        <div class="nutrition-item">
+                            <div class="nutrition-icon">
+                                <i class="fas fa-fire"></i>
+                            </div>
+                            <div class="nutrition-info">
+                                <span class="nutrition-label">Kalori</span>
+                                <span class="nutrition-value" id="nutrition-calories">0</span>
+                                <span class="nutrition-unit">kkal</span>
+                            </div>
+                        </div>
+                        <div class="nutrition-item">
+                            <div class="nutrition-icon">
+                                <i class="fas fa-dumbbell"></i>
+                            </div>
+                            <div class="nutrition-info">
+                                <span class="nutrition-label">Protein</span>
+                                <span class="nutrition-value" id="nutrition-protein">0</span>
+                                <span class="nutrition-unit">g</span>
+                            </div>
+                        </div>
+                        <div class="nutrition-item">
+                            <div class="nutrition-icon">
+                                <i class="fas fa-bread-slice"></i>
+                            </div>
+                            <div class="nutrition-info">
+                                <span class="nutrition-label">Karbohidrat</span>
+                                <span class="nutrition-value" id="nutrition-carbs">0</span>
+                                <span class="nutrition-unit">g</span>
+                            </div>
+                        </div>
+                        <div class="nutrition-item">
+                            <div class="nutrition-icon">
+                                <i class="fas fa-oil-can"></i>
+                            </div>
+                            <div class="nutrition-info">
+                                <span class="nutrition-label">Lemak</span>
+                                <span class="nutrition-value" id="nutrition-fat">0</span>
+                                <span class="nutrition-unit">g</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button id="add-to-history" class="btn-primary">
+                        <i class="fas fa-plus"></i> Tambahkan ke Riwayat
+                    </button>
+                </div>
+            </section>
+            
+            <!-- Riwayat Makanan -->
+            <section class="food-history-section">
+                <h2><i class="fas fa-history"></i> Riwayat Makanan Hari Ini</h2>
+                <div class="history-controls">
+                    <button id="clear-history" class="btn-secondary">
+                        <i class="fas fa-trash"></i> Hapus Semua
+                    </button>
+                </div>
+                <div id="food-history" class="food-history">
+                    <div class="empty-message">
+                        <i class="fas fa-utensils"></i>
+                        <p>Belum ada makanan yang ditambahkan hari ini.</p>
+                    </div>
+                </div>
+                <div class="total-nutrition">
+                    <h3>Total Nutrisi Hari Ini</h3>
+                    <div class="nutrition-summary">
+                        <div class="summary-item">
+                            <span class="summary-label">Kalori</span>
+                            <div class="summary-bar">
+                                <div class="summary-progress" id="calories-progress" style="width: 0%"></div>
+                            </div>
+                            <span class="summary-value">
+                                <span id="total-calories">0</span> / 
+                                <span id="daily-goal">2576</span> kkal
+                            </span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label">Protein</span>
+                            <span class="summary-value" id="total-protein">0 g</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label">Karbohidrat</span>
+                            <span class="summary-value" id="total-carbs">0 g</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label">Lemak</span>
+                            <span class="summary-value" id="total-fat">0 g</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2023 NutriTrack - Aplikasi Pelacak Nutrisi dengan AI</p>
+        <p class="tech-credit">Dibangun dengan TensorFlow.js - Tidak memerlukan API Key</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
